@@ -27,7 +27,7 @@
 - [x] SAC with automatic entropy tuning  [in progress]
     - [x] Actor-critic network skeleton
     - [x] SAC agent class and update logic
-    - [ ] Entropy tuning mechanism
+    - [x] Entropy tuning mechanism
     - [ ] Training loop and logger integration
 
 ## Phase 5: comparison

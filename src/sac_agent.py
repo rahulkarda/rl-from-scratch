@@ -6,20 +6,20 @@ from replay import ReplayBuffer, Transition
 
 class SACAgent:
     """
-    Soft Actor-Critic agent skeleton with basic update logic.
+    Soft Actor-Critic agent with continuous control capabilities and automatic entropy tuning.
 
     Features:
       - Maintains actor, critic, and target networks
       - Stores transitions in ReplayBuffer
       - Performs Q updates and policy updates
-      - Tracks alpha (entropy coefficient) but does not tune it yet
+      - Supports automatic entropy coefficient (alpha) tuning
     """
-    def __init__(self, obs_dim, act_dim, actor_critic_class, lr=3e-4, gamma=0.99, tau=0.005, alpha=0.2, buffer_capacity=100000):
+    def __init__(self, obs_dim, act_dim, actor_critic_class, lr=3e-4, gamma=0.99, tau=0.005, alpha=0.2, auto_alpha=False, target_entropy=None, buffer_capacity=100000):
         self.obs_dim = obs_dim
         self.act_dim = act_dim
         self.gamma = gamma
         self.tau = tau
-        self.alpha = alpha
+        self.auto_alpha = auto_alpha
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         # Networks
@@ -28,6 +28,18 @@ class SACAgent:
         self.ac_target.load_state_dict(self.ac.state_dict())
         self.actor_optimizer = optim.Adam(self.ac.actor.parameters(), lr=lr)
         self.critic_optimizer = optim.Adam(list(self.ac.critic1.parameters()) + list(self.ac.critic2.parameters()), lr=lr)
+
+        # Entropy tuning
+        if self.auto_alpha:
+            if target_entropy is None:
+                self.target_entropy = -float(act_dim)
+            else:
+                self.target_entropy = float(target_entropy)
+            self.log_alpha = torch.zeros(1, requires_grad=True, device=self.device)
+            self.alpha_optimizer = optim.Adam([self.log_alpha], lr=lr)
+            self.alpha = self.log_alpha.exp().item()
+        else:
+            self.alpha = alpha
 
         # Replay buffer
         self.buffer = ReplayBuffer(capacity=buffer_capacity)
@@ -71,10 +83,26 @@ class SACAgent:
         self.actor_optimizer.zero_grad()
         actor_loss.backward()
         self.actor_optimizer.step()
+
+        # Alpha update if auto_alpha enabled
+        alpha_loss_val = None
+        if self.auto_alpha:
+            alpha_loss = -(self.log_alpha * (logp + self.target_entropy).detach()).mean()
+            self.alpha_optimizer.zero_grad()
+            alpha_loss.backward()
+            self.alpha_optimizer.step()
+            self.alpha = self.log_alpha.exp().item()
+            alpha_loss_val = alpha_loss.item()
+
         # Soft update target
         for param, target_param in zip(self.ac.parameters(), self.ac_target.parameters()):
             target_param.data.copy_(self.tau * param.data + (1 - self.tau) * target_param.data)
-        return {
+
+        res = {
             "critic_loss": critic_loss.item(),
-            "actor_loss": actor_loss.item()
+            "actor_loss": actor_loss.item(),
+            "alpha": self.alpha
         }
+        if alpha_loss_val is not None:
+            res["alpha_loss"] = alpha_loss_val
+        return res
