@@ -1,3 +1,15 @@
+"""
+Advantage Actor-Critic (A2C) implementation on CartPole-v1.
+
+Overview:
+- Uses a shared MLP trunk for actor (policy) and critic (value function) heads.
+- Performs n-step rollouts to estimate returns and TD advantages.
+- Optimizes policy loss (weighted by advantage), value loss (MSE), and entropy regularization.
+
+Usage:
+    from a2c_cartpole import train_a2c_cartpole
+    train_a2c_cartpole(seed=42, episodes=500, rollout_steps=5)
+"""
 import gymnasium as gym
 import torch
 import torch.nn as nn
@@ -7,6 +19,7 @@ from collections import deque
 from src.utils import set_seed
 
 class ActorCriticNet(nn.Module):
+    """Shared architecture for policy (actor) and value function (critic)."""
     def __init__(self, state_dim, action_dim, hidden_dim=128):
         super().__init__()
         self.trunk = nn.Sequential(
@@ -22,6 +35,7 @@ class ActorCriticNet(nn.Module):
         return logits, value.squeeze(-1)
 
 class A2CAgent:
+    """A2C agent handling action selection, return estimation, and parameter updates."""
     def __init__(self, state_dim, action_dim, hidden_dim=128, gamma=0.99, lr=1e-3, entropy_coef=0.005):
         self.net = ActorCriticNet(state_dim, action_dim, hidden_dim)
         self.optimizer = optim.Adam(self.net.parameters(), lr=lr)
