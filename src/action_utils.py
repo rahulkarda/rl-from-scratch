@@ -6,13 +6,16 @@ Overview:
 - unscale_action: Map continuous actions from environment bounds [low, high] back to [-1, 1].
 - clip_action: Ensure action values stay strictly within valid environment bounds.
 - add_gaussian_noise: Add zero-mean Gaussian noise to continuous actions with optional clipping.
+- OrnsteinUhlenbeckNoise: Generate temporally correlated noise for continuous actions (e.g., DDPG).
 
 Usage:
-    from action_utils import rescale_action, unscale_action, clip_action, add_gaussian_noise
+    from action_utils import rescale_action, unscale_action, clip_action, add_gaussian_noise, OrnsteinUhlenbeckNoise
     action = rescale_action(tanh_output, low=-2.0, high=2.0)
     norm_action = unscale_action(action, low=-2.0, high=2.0)
     action = clip_action(action, low=-2.0, high=2.0)
     noisy_action = add_gaussian_noise(action, std=0.1, low=-2.0, high=2.0)
+    ou_noise = OrnsteinUhlenbeckNoise(size=1, sigma=0.2)
+    noise = ou_noise.sample()
 """
 import numpy as np
 
@@ -93,3 +96,44 @@ def add_gaussian_noise(action, std, low=None, high=None):
     if low is not None and high is not None:
         noisy_action = np.clip(noisy_action, low, high)
     return float(noisy_action) if noisy_action.ndim == 0 else noisy_action
+
+
+class OrnsteinUhlenbeckNoise:
+    """
+    Ornstein-Uhlenbeck process for generating temporally correlated noise.
+
+    Useful for continuous control exploration (e.g. DDPG) where
+    time-correlated exploration is preferred over uncorrelated Gaussian noise.
+
+    Args:
+        size (int or tuple): Shape or dimension of the noise process.
+        mu (float): Mean drift term (default: 0.0).
+        theta (float): Rate of mean reversion (default: 0.15).
+        sigma (float): Volatility/scale parameter (default: 0.2).
+        dt (float): Time step increment (default: 1e-2).
+    """
+
+    def __init__(self, size, mu=0.0, theta=0.15, sigma=0.2, dt=1e-2):
+        self.size = size if isinstance(size, tuple) else (size,)
+        self.mu = mu
+        self.theta = theta
+        self.sigma = sigma
+        self.dt = dt
+        self.state = np.zeros(self.size, dtype=float)
+        self.reset()
+
+    def reset(self):
+        """Reset noise state back to initial mean value."""
+        self.state = np.full(self.size, self.mu, dtype=float)
+
+    def sample(self):
+        """
+        Update state according to OU process dynamics and return sample.
+
+        Returns:
+            np.ndarray: Sampled noise array.
+        """
+        x = self.state
+        dx = self.theta * (self.mu - x) * self.dt + self.sigma * np.sqrt(self.dt) * np.random.normal(size=self.size)
+        self.state = x + dx
+        return self.state.copy()
