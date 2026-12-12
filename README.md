@@ -64,6 +64,15 @@ pip install -r requirements.txt
   returns = logger.read_episode_returns()
   ```
 
+- **Action Utilities**:
+  ```python
+  from action_utils import rescale_action, unscale_action, add_gaussian_noise, OrnsteinUhlenbeckNoise
+  scaled_action = rescale_action(tanh_output, low=-2.0, high=2.0)
+  noisy_action = add_gaussian_noise(scaled_action, std=0.1, low=-2.0, high=2.0)
+  ou_noise = OrnsteinUhlenbeckNoise(size=1, sigma=0.2)
+  noise = ou_noise.sample()
+  ```
+
 - **Seeding**:
   ```python
   from utils import set_seed, seed_everything
