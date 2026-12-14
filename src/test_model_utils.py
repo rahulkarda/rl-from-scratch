@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from model_utils import hard_update, soft_update
+from model_utils import hard_update, soft_update, set_requires_grad
 
 
 def test_hard_update():
@@ -31,7 +31,19 @@ def test_soft_update():
         assert torch.allclose(p, torch.full_like(p, 0.1))
 
 
+def test_set_requires_grad():
+    net = nn.Linear(4, 2)
+    set_requires_grad(net, False)
+    for p in net.parameters():
+        assert not p.requires_grad
+
+    set_requires_grad(net, True)
+    for p in net.parameters():
+        assert p.requires_grad
+
+
 if __name__ == "__main__":
     test_hard_update()
     test_soft_update()
+    test_set_requires_grad()
     print("model_utils tests passed.")
