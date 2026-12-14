@@ -5,12 +5,14 @@ Overview:
 - hard_update: Directly copy weights from source network to target network.
 - soft_update: Perform Polyak averaging to smoothly update target network parameters.
 - set_requires_grad: Toggle gradients on or off for a module's parameters.
+- count_parameters: Count total or trainable parameters in a PyTorch module.
 
 Usage:
-    from model_utils import hard_update, soft_update, set_requires_grad
+    from model_utils import hard_update, soft_update, set_requires_grad, count_parameters
     hard_update(target_critic, critic)
     soft_update(target_critic, critic, tau=0.005)
     set_requires_grad(critic, requires_grad=False)
+    num_params = count_parameters(critic)
 """
 import torch
 import torch.nn as nn
@@ -52,3 +54,19 @@ def set_requires_grad(net: nn.Module, requires_grad: bool = True) -> None:
     """
     for param in net.parameters():
         param.requires_grad = requires_grad
+
+
+def count_parameters(net: nn.Module, trainable_only: bool = True) -> int:
+    """
+    Count total or trainable parameters in a PyTorch module.
+
+    Args:
+        net (nn.Module): PyTorch module.
+        trainable_only (bool): If True, count only parameters with requires_grad=True.
+
+    Returns:
+        int: Parameter count.
+    """
+    if trainable_only:
+        return sum(p.numel() for p in net.parameters() if p.requires_grad)
+    return sum(p.numel() for p in net.parameters())
