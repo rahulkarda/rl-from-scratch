@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from model_utils import hard_update, soft_update, set_requires_grad, count_parameters
+from model_utils import hard_update, soft_update, set_requires_grad, count_parameters, compute_grad_norm
 
 
 def test_hard_update():
@@ -50,9 +50,23 @@ def test_count_parameters():
     assert count_parameters(net, trainable_only=False) == 10
 
 
+def test_compute_grad_norm():
+    net = nn.Linear(2, 1, bias=False)
+    assert compute_grad_norm(net) == 0.0
+
+    with torch.no_grad():
+        net.weight.fill_(1.0)
+    x = torch.tensor([[3.0, 4.0]])
+    y = net(x)
+    y.backward()
+    grad_norm = compute_grad_norm(net)
+    assert abs(grad_norm - 5.0) < 1e-5
+
+
 if __name__ == "__main__":
     test_hard_update()
     test_soft_update()
     test_set_requires_grad()
     test_count_parameters()
+    test_compute_grad_norm()
     print("model_utils tests passed.")
