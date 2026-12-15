@@ -24,11 +24,11 @@
 
 ## Phase 4: continuous control
 - [x] DDPG on Pendulum
-- [x] SAC with automatic entropy tuning  [in progress]
+- [x] SAC with automatic entropy tuning
     - [x] Actor-critic network skeleton
     - [x] SAC agent class and update logic
     - [x] Entropy tuning mechanism
-    - [ ] Training loop and logger integration
+    - [x] Training loop and logger integration
 
 ## Phase 5: comparison
 - [ ] Reward-curve plots across algorithms on the same env
