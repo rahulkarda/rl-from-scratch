@@ -73,6 +73,13 @@ pip install -r requirements.txt
   noise = ou_noise.sample()
   ```
 
+- **Plotting Utilities**:
+  ```python
+  from plot_utils import plot_returns_dict, plot_reward_curves
+  plot_returns_dict({"DQN": returns_dqn, "A2C": returns_a2c}, window_size=10, save_path="comparison.png")
+  plot_reward_curves({"DQN": "logs/dqn_cartpole", "A2C": "logs/a2c_cartpole"}, save_path="curves.png")
+  ```
+
 - **Seeding**:
   ```python
   from utils import set_seed, seed_everything
