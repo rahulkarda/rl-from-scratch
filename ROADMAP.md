@@ -31,6 +31,6 @@
     - [x] Training loop and logger integration
 
 ## Phase 5: comparison
-- [ ] Reward-curve plots across algorithms on the same env
+- [x] Reward-curve plots across algorithms on the same env
 - [ ] Wall-clock vs sample-efficiency comparison
 - [ ] Notebook write-up

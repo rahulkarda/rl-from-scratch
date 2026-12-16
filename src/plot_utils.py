@@ -1,0 +1,110 @@
+"""
+Plotting utilities for reward curves and algorithm comparison.
+
+Overview:
+- plot_returns_dict: Plot smoothed episode returns from a dictionary of algorithm names to return lists.
+- plot_reward_curves: Load and plot smoothed reward curves directly from experiment log directories.
+
+Usage:
+    from plot_utils import plot_reward_curves, plot_returns_dict
+    plot_returns_dict({"DQN": returns_dqn, "A2C": returns_a2c}, window_size=10, save_path="comparison.png")
+    plot_reward_curves({"DQN": "logs/dqn_cartpole", "A2C": "logs/a2c_cartpole"}, save_path="curves.png")
+"""
+import os
+from typing import Dict, List, Optional
+import numpy as np
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+try:
+    from utils import moving_average, moving_std
+    from logger import Logger
+except ImportError:
+    from src.utils import moving_average, moving_std
+    from src.logger import Logger
+
+
+def plot_returns_dict(
+    returns_dict: Dict[str, List[float]],
+    window_size: int = 10,
+    title: str = "Learning Curves",
+    xlabel: str = "Episode",
+    ylabel: str = "Return",
+    save_path: Optional[str] = None,
+    show_std: bool = False,
+) -> plt.Figure:
+    """
+    Plot smoothed reward curves from a dictionary mapping algorithm names to return lists.
+
+    Args:
+        returns_dict (dict): Map of algorithm label to list of episode returns.
+        window_size (int): Moving average window size for curve smoothing.
+        title (str): Title of the plot.
+        xlabel (str): Label for X-axis.
+        ylabel (str): Label for Y-axis.
+        save_path (str, optional): If provided, saves figure to this path.
+        show_std (bool): If True, plots rolling std ribbon around moving average.
+
+    Returns:
+        plt.Figure: Matplotlib figure handle.
+    """
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for label, returns in returns_dict.items():
+        if not returns:
+            continue
+        arr = np.array(returns, dtype=float)
+        smoothed = moving_average(arr, window_size=window_size)
+        x = np.arange(1, len(arr) + 1)
+        ax.plot(x, smoothed, label=label)
+        if show_std and len(arr) >= window_size:
+            stds = moving_std(arr, window_size=window_size)
+            ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=0.2)
+
+    ax.set_title(title)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.grid(True, linestyle="--", alpha=0.6)
+    ax.legend(loc="best")
+    fig.tight_layout()
+
+    if save_path:
+        os.makedirs(os.path.dirname(os.path.abspath(save_path)), exist_ok=True)
+        fig.savefig(save_path, dpi=300)
+
+    return fig
+
+
+def plot_reward_curves(
+    log_dirs: Dict[str, str],
+    window_size: int = 10,
+    title: str = "Learning Curves",
+    save_path: Optional[str] = None,
+    show_std: bool = False,
+) -> plt.Figure:
+    """
+    Load episode returns from logger directories and plot their learning curves.
+
+    Args:
+        log_dirs (dict): Mapping of algorithm label to log directory path.
+        window_size (int): Window size for moving average smoothing.
+        title (str): Title for the plot.
+        save_path (str, optional): Path to save the output plot figure.
+        show_std (bool): If True, shows rolling std ribbon.
+
+    Returns:
+        plt.Figure: Matplotlib figure handle.
+    """
+    returns_dict = {}
+    for label, log_dir in log_dirs.items():
+        logger = Logger(log_dir=log_dir)
+        returns = logger.read_episode_returns()
+        returns_dict[label] = returns
+
+    return plot_returns_dict(
+        returns_dict,
+        window_size=window_size,
+        title=title,
+        save_path=save_path,
+        show_std=show_std,
+    )
