@@ -43,7 +43,7 @@ def soft_update(target_net: nn.Module, source_net: nn.Module, tau: float) -> Non
     """
     with torch.no_grad():
         for target_param, param in zip(target_net.parameters(), source_net.parameters()):
-            target_param.data.copy_(tau * param.data + (1.0 - tau) * target_param.data)
+            target_param.copy_(tau * param + (1.0 - tau) * target_param)
 
 
 def set_requires_grad(net: nn.Module, requires_grad: bool = True) -> None:
@@ -88,10 +88,10 @@ def compute_grad_norm(net: nn.Module, norm_type: float = 2.0) -> float:
     grads = [p.grad for p in net.parameters() if p.grad is not None]
     if not grads:
         return 0.0
-    if norm_type == float('inf'):
-        return float(max(g.detach().abs().max().item() for g in grads))
-    total_norm = torch.norm(
-        torch.stack([torch.norm(g.detach(), norm_type) for g in grads]),
-        norm_type
-    )
-    return float(total_norm.item())
+
+    with torch.no_grad():
+        if norm_type == float("inf"):
+            return float(max(g.abs().max().item() for g in grads))
+        norms = [torch.norm(g, norm_type) for g in grads]
+        total_norm = torch.norm(torch.stack(norms), norm_type)
+        return float(total_norm.item())
