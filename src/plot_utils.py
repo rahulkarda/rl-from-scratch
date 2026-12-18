@@ -11,7 +11,7 @@ Usage:
     plot_reward_curves({"DQN": "logs/dqn_cartpole", "A2C": "logs/a2c_cartpole"}, save_path="curves.png")
 """
 import os
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
@@ -33,6 +33,7 @@ def plot_returns_dict(
     ylabel: str = "Return",
     save_path: Optional[str] = None,
     show_std: bool = False,
+    figsize: Tuple[int, int] = (10, 5),
 ) -> plt.Figure:
     """
     Plot smoothed reward curves from a dictionary mapping algorithm names to return lists.
@@ -45,11 +46,12 @@ def plot_returns_dict(
         ylabel (str): Label for Y-axis.
         save_path (str, optional): If provided, saves figure to this path.
         show_std (bool): If True, plots rolling std ribbon around moving average.
+        figsize (tuple): Figure dimensions (width, height) in inches.
 
     Returns:
         plt.Figure: Matplotlib figure handle.
     """
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=figsize)
     for label, returns in returns_dict.items():
         if not returns:
             continue
@@ -81,6 +83,7 @@ def plot_reward_curves(
     title: str = "Learning Curves",
     save_path: Optional[str] = None,
     show_std: bool = False,
+    figsize: Tuple[int, int] = (10, 5),
 ) -> plt.Figure:
     """
     Load episode returns from logger directories and plot their learning curves.
@@ -91,6 +94,7 @@ def plot_reward_curves(
         title (str): Title for the plot.
         save_path (str, optional): Path to save the output plot figure.
         show_std (bool): If True, shows rolling std ribbon.
+        figsize (tuple): Figure dimensions (width, height) in inches.
 
     Returns:
         plt.Figure: Matplotlib figure handle.
@@ -107,4 +111,5 @@ def plot_reward_curves(
         title=title,
         save_path=save_path,
         show_std=show_std,
+        figsize=figsize,
     )
