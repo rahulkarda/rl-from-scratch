@@ -7,14 +7,16 @@ Overview:
 - set_requires_grad: Toggle gradients on or off for a module's parameters.
 - count_parameters: Count total or trainable parameters in a PyTorch module.
 - compute_grad_norm: Compute total gradient norm for parameters of a PyTorch module.
+- clip_grad_norm: Clip gradient norm across all parameters of a PyTorch module.
 
 Usage:
-    from model_utils import hard_update, soft_update, set_requires_grad, count_parameters, compute_grad_norm
+    from model_utils import hard_update, soft_update, set_requires_grad, count_parameters, compute_grad_norm, clip_grad_norm
     hard_update(target_critic, critic)
     soft_update(target_critic, critic, tau=0.005)
     set_requires_grad(critic, requires_grad=False)
     num_params = count_parameters(critic)
     grad_norm = compute_grad_norm(critic)
+    total_norm = clip_grad_norm(critic, max_norm=1.0)
 """
 import torch
 import torch.nn as nn
@@ -95,3 +97,23 @@ def compute_grad_norm(net: nn.Module, norm_type: float = 2.0) -> float:
         norms = [torch.norm(g, norm_type) for g in grads]
         total_norm = torch.norm(torch.stack(norms), norm_type)
         return float(total_norm.item())
+
+
+def clip_grad_norm(net: nn.Module, max_norm: float, norm_type: float = 2.0) -> float:
+    """
+    Clip total gradient norm across all parameters of a PyTorch module.
+
+    Args:
+        net (nn.Module): PyTorch module.
+        max_norm (float): Maximum allowed gradient norm.
+        norm_type (float): Type of the used p-norm (default: 2.0 for L2 norm).
+
+    Returns:
+        float: Total norm of the parameters before clipping, or 0.0 if no gradients exist.
+    """
+    params = [p for p in net.parameters() if p.grad is not None]
+    if not params:
+        return 0.0
+
+    total_norm = torch.nn.utils.clip_grad_norm_(params, max_norm=max_norm, norm_type=norm_type)
+    return float(total_norm.item())
