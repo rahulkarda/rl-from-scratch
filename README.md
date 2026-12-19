@@ -73,6 +73,16 @@ pip install -r requirements.txt
   noise = ou_noise.sample()
   ```
 
+- **Model Utilities**:
+  ```python
+  from model_utils import hard_update, soft_update, set_requires_grad, count_parameters, clip_grad_norm
+  hard_update(target_net, source_net)
+  soft_update(target_net, source_net, tau=0.005)
+  set_requires_grad(target_net, requires_grad=False)
+  trainable_params = count_parameters(net, trainable_only=True)
+  grad_norm = clip_grad_norm(net, max_norm=1.0)
+  ```
+
 - **Plotting Utilities**:
   ```python
   from plot_utils import plot_returns_dict, plot_reward_curves
