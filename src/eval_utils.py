@@ -33,6 +33,7 @@ def compute_time_to_threshold(
     if not returns:
         return None
     arr = np.array(returns, dtype=float)
+    window_size = max(1, int(window_size))
     if len(arr) < window_size:
         smoothed = arr
     else:
@@ -46,8 +47,8 @@ def compute_time_to_threshold(
 
 def compute_efficiency_stats(
     returns: List[float],
-    timestamps: List[float],
-    threshold: float,
+    timestamps: Optional[List[float]] = None,
+    threshold: float = 0.0,
     window_size: int = 10,
 ) -> Dict[str, Any]:
     """
@@ -55,7 +56,7 @@ def compute_efficiency_stats(
 
     Args:
         returns (list of float): Sequence of episode returns.
-        timestamps (list of float): Elapsed wall-clock time (seconds) at each episode.
+        timestamps (list of float, optional): Elapsed wall-clock time (seconds) at each episode.
         threshold (float): Target return threshold.
         window_size (int): Window size for moving average return.
 
@@ -70,7 +71,11 @@ def compute_efficiency_stats(
             "reached_threshold": False,
         }
 
-    wall_time = timestamps[ep_idx] if ep_idx < len(timestamps) else None
+    wall_time = (
+        float(timestamps[ep_idx])
+        if timestamps is not None and ep_idx < len(timestamps)
+        else None
+    )
     return {
         "episodes_to_threshold": ep_idx + 1,
         "wall_clock_to_threshold": wall_time,
