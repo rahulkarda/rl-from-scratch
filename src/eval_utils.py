@@ -5,7 +5,7 @@ Overview:
 - compute_time_to_threshold: Find first episode index where smoothed return reaches a threshold.
 - compute_efficiency_stats: Compute sample count and wall-clock time required to reach a target return.
 """
-from typing import List, Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 import numpy as np
 
 try:
@@ -32,17 +32,20 @@ def compute_time_to_threshold(
     """
     if not returns:
         return None
-    arr = np.array(returns, dtype=float)
-    window_size = max(1, int(window_size))
-    if len(arr) < window_size:
-        smoothed = arr
-    else:
-        smoothed = moving_average(arr, window_size=window_size)
 
-    matches = np.where(smoothed >= threshold)[0]
-    if len(matches) == 0:
+    returns_arr = np.array(returns, dtype=float)
+    effective_window = max(1, int(window_size))
+
+    if len(returns_arr) < effective_window:
+        smoothed_returns = returns_arr
+    else:
+        smoothed_returns = moving_average(returns_arr, window_size=effective_window)
+
+    matching_indices = np.where(smoothed_returns >= threshold)[0]
+    if matching_indices.size == 0:
         return None
-    return int(matches[0])
+
+    return int(matching_indices[0])
 
 
 def compute_efficiency_stats(
@@ -63,21 +66,26 @@ def compute_efficiency_stats(
     Returns:
         dict: Summary containing 'episodes_to_threshold', 'wall_clock_to_threshold', and 'reached_threshold'.
     """
-    ep_idx = compute_time_to_threshold(returns, threshold=threshold, window_size=window_size)
-    if ep_idx is None:
+    episode_index = compute_time_to_threshold(
+        returns, threshold=threshold, window_size=window_size
+    )
+
+    if episode_index is None:
         return {
             "episodes_to_threshold": None,
             "wall_clock_to_threshold": None,
             "reached_threshold": False,
         }
 
-    wall_time = (
-        float(timestamps[ep_idx])
-        if timestamps is not None and ep_idx < len(timestamps)
-        else None
+    has_valid_timestamp = (
+        timestamps is not None and 0 <= episode_index < len(timestamps)
     )
+    wall_clock_time = (
+        float(timestamps[episode_index]) if has_valid_timestamp else None
+    )
+
     return {
-        "episodes_to_threshold": ep_idx + 1,
-        "wall_clock_to_threshold": wall_time,
+        "episodes_to_threshold": episode_index + 1,
+        "wall_clock_to_threshold": wall_clock_time,
         "reached_threshold": True,
     }
