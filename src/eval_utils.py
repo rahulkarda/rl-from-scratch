@@ -4,6 +4,7 @@ Evaluation utilities for comparing RL algorithm efficiency (sample efficiency an
 Overview:
 - compute_time_to_threshold: Find first episode index where smoothed return reaches a threshold.
 - compute_efficiency_stats: Compute sample count and wall-clock time required to reach a target return.
+- compare_efficiency: Compare efficiency metrics across multiple algorithms with optional baseline speedups.
 """
 from typing import Any, Dict, List, Optional
 import numpy as np
@@ -89,3 +90,59 @@ def compute_efficiency_stats(
         "wall_clock_to_threshold": wall_clock_time,
         "reached_threshold": True,
     }
+
+
+def compare_efficiency(
+    data: Dict[str, Dict[str, Any]],
+    threshold: float = 0.0,
+    window_size: int = 10,
+    baseline_name: Optional[str] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """
+    Compare sample and time efficiency metrics across multiple algorithms or runs.
+
+    Args:
+        data (dict): Dict mapping algorithm name to dict with keys 'returns' (List[float])
+                     and optionally 'timestamps' (List[float]).
+        threshold (float): Target performance threshold.
+        window_size (int): Moving average window size.
+        baseline_name (str, optional): Name of baseline algorithm to compute relative speedups against.
+
+    Returns:
+        dict: Mapping of algorithm name to efficiency stats, including relative speedup if baseline specified.
+    """
+    results = {}
+    for name, alg_data in data.items():
+        returns = alg_data.get("returns", [])
+        timestamps = alg_data.get("timestamps", None)
+        results[name] = compute_efficiency_stats(
+            returns, timestamps=timestamps, threshold=threshold, window_size=window_size
+        )
+
+    if baseline_name and baseline_name in results:
+        base_stats = results[baseline_name]
+        base_episodes = base_stats.get("episodes_to_threshold")
+        base_time = base_stats.get("wall_clock_to_threshold")
+
+        for name, stats in results.items():
+            sample_speedup = None
+            time_speedup = None
+
+            if (
+                base_episodes is not None
+                and stats["episodes_to_threshold"] is not None
+                and stats["episodes_to_threshold"] > 0
+            ):
+                sample_speedup = float(base_episodes / stats["episodes_to_threshold"])
+
+            if (
+                base_time is not None
+                and stats["wall_clock_to_threshold"] is not None
+                and stats["wall_clock_to_threshold"] > 0
+            ):
+                time_speedup = float(base_time / stats["wall_clock_to_threshold"])
+
+            stats["relative_sample_speedup"] = sample_speedup
+            stats["relative_time_speedup"] = time_speedup
+
+    return results
