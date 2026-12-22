@@ -25,6 +25,32 @@ except ImportError:
     from src.logger import Logger
 
 
+def _plot_single_curve(
+    ax: plt.Axes,
+    label: str,
+    returns: List[float],
+    window_size: int,
+    show_std: bool,
+) -> None:
+    """Helper to compute smoothed statistics and plot a single curve on axes."""
+    if not returns:
+        return
+    arr = np.array(returns, dtype=float)
+    smoothed = moving_average(arr, window_size=window_size)
+    x = np.arange(1, len(arr) + 1)
+    ax.plot(x, smoothed, label=label)
+
+    if show_std and len(arr) >= window_size:
+        stds = moving_std(arr, window_size=window_size)
+        ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=0.2)
+
+
+def _save_figure(fig: plt.Figure, save_path: str) -> None:
+    """Helper to save figure to disk, ensuring directory exists."""
+    os.makedirs(os.path.dirname(os.path.abspath(save_path)), exist_ok=True)
+    fig.savefig(save_path, dpi=300)
+
+
 def plot_returns_dict(
     returns_dict: Dict[str, List[float]],
     window_size: int = 10,
@@ -53,15 +79,13 @@ def plot_returns_dict(
     """
     fig, ax = plt.subplots(figsize=figsize)
     for label, returns in returns_dict.items():
-        if not returns:
-            continue
-        arr = np.array(returns, dtype=float)
-        smoothed = moving_average(arr, window_size=window_size)
-        x = np.arange(1, len(arr) + 1)
-        ax.plot(x, smoothed, label=label)
-        if show_std and len(arr) >= window_size:
-            stds = moving_std(arr, window_size=window_size)
-            ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=0.2)
+        _plot_single_curve(
+            ax=ax,
+            label=label,
+            returns=returns,
+            window_size=window_size,
+            show_std=show_std,
+        )
 
     ax.set_title(title)
     ax.set_xlabel(xlabel)
@@ -71,8 +95,7 @@ def plot_returns_dict(
     fig.tight_layout()
 
     if save_path:
-        os.makedirs(os.path.dirname(os.path.abspath(save_path)), exist_ok=True)
-        fig.savefig(save_path, dpi=300)
+        _save_figure(fig, save_path)
 
     return fig
 
