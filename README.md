@@ -90,6 +90,13 @@ pip install -r requirements.txt
   plot_reward_curves({"DQN": "logs/dqn_cartpole", "A2C": "logs/a2c_cartpole"}, save_path="curves.png")
   ```
 
+- **Evaluation Utilities**:
+  ```python
+  from eval_utils import compute_efficiency_stats, compare_efficiency
+  stats = compute_efficiency_stats(returns, timestamps, threshold=195.0, window_size=10)
+  comparison = compare_efficiency({"DQN": dqn_data, "PPO": ppo_data}, threshold=195.0, baseline_name="DQN")
+  ```
+
 - **Seeding**:
   ```python
   from utils import set_seed, seed_everything
