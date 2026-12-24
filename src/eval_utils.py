@@ -15,6 +15,16 @@ except ImportError:
     from src.utils import moving_average
 
 
+def _calculate_speedup(
+    baseline_val: Optional[float],
+    current_val: Optional[float],
+) -> Optional[float]:
+    """Helper to compute relative speedup ratio against a baseline value."""
+    if baseline_val is None or current_val is None or current_val <= 0:
+        return None
+    return float(baseline_val / current_val)
+
+
 def compute_time_to_threshold(
     returns: List[float],
     threshold: float,
@@ -124,25 +134,12 @@ def compare_efficiency(
         base_episodes = base_stats.get("episodes_to_threshold")
         base_time = base_stats.get("wall_clock_to_threshold")
 
-        for name, stats in results.items():
-            sample_speedup = None
-            time_speedup = None
-
-            if (
-                base_episodes is not None
-                and stats["episodes_to_threshold"] is not None
-                and stats["episodes_to_threshold"] > 0
-            ):
-                sample_speedup = float(base_episodes / stats["episodes_to_threshold"])
-
-            if (
-                base_time is not None
-                and stats["wall_clock_to_threshold"] is not None
-                and stats["wall_clock_to_threshold"] > 0
-            ):
-                time_speedup = float(base_time / stats["wall_clock_to_threshold"])
-
-            stats["relative_sample_speedup"] = sample_speedup
-            stats["relative_time_speedup"] = time_speedup
+        for stats in results.values():
+            stats["relative_sample_speedup"] = _calculate_speedup(
+                base_episodes, stats.get("episodes_to_threshold")
+            )
+            stats["relative_time_speedup"] = _calculate_speedup(
+                base_time, stats.get("wall_clock_to_threshold")
+            )
 
     return results
