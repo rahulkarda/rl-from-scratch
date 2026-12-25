@@ -36,12 +36,13 @@ def _plot_single_curve(
     if not returns:
         return
     arr = np.array(returns, dtype=float)
-    smoothed = moving_average(arr, window_size=window_size)
+    effective_window = max(1, min(int(window_size), len(arr)))
+    smoothed = moving_average(arr, window_size=effective_window)
     x = np.arange(1, len(arr) + 1)
     ax.plot(x, smoothed, label=label)
 
-    if show_std and len(arr) >= window_size:
-        stds = moving_std(arr, window_size=window_size)
+    if show_std and len(arr) >= effective_window:
+        stds = moving_std(arr, window_size=effective_window)
         ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=0.2)
 
 
@@ -91,7 +92,9 @@ def plot_returns_dict(
     ax.set_xlabel(xlabel)
     ax.set_ylabel(ylabel)
     ax.grid(True, linestyle="--", alpha=0.6)
-    ax.legend(loc="best")
+    handles, labels = ax.get_legend_handles_labels()
+    if handles:
+        ax.legend(loc="best")
     fig.tight_layout()
 
     if save_path:
