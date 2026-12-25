@@ -97,6 +97,18 @@ pip install -r requirements.txt
   comparison = compare_efficiency({"DQN": dqn_data, "PPO": ppo_data}, threshold=195.0, baseline_name="DQN")
   ```
 
+- **Timing Utilities**:
+  ```python
+  from timing_utils import Timer, ThroughputTracker
+  with Timer() as timer:
+      # run training step
+      pass
+  print(f"Elapsed: {timer.elapsed:.3f}s")
+  tracker = ThroughputTracker()
+  tracker.update(steps=100)
+  print(f"Throughput: {tracker.fps:.1f} steps/s")
+  ```
+
 - **Seeding**:
   ```python
   from utils import set_seed, seed_everything
