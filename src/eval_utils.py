@@ -45,12 +45,8 @@ def compute_time_to_threshold(
         return None
 
     returns_arr = np.array(returns, dtype=float)
-    effective_window = max(1, int(window_size))
-
-    if len(returns_arr) < effective_window:
-        smoothed_returns = returns_arr
-    else:
-        smoothed_returns = moving_average(returns_arr, window_size=effective_window)
+    effective_window = max(1, min(int(window_size), len(returns_arr)))
+    smoothed_returns = moving_average(returns_arr, window_size=effective_window)
 
     matching_indices = np.where(smoothed_returns >= threshold)[0]
     if matching_indices.size == 0:
