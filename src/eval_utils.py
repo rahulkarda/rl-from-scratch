@@ -20,7 +20,7 @@ def _calculate_speedup(
     current_val: Optional[float],
 ) -> Optional[float]:
     """Helper to compute relative speedup ratio against a baseline value."""
-    if baseline_val is None or current_val is None or current_val <= 0:
+    if baseline_val is None or baseline_val <= 0 or current_val is None or current_val <= 0:
         return None
     return float(baseline_val / current_val)
 
@@ -85,7 +85,9 @@ def compute_efficiency_stats(
         }
 
     has_valid_timestamp = (
-        timestamps is not None and 0 <= episode_index < len(timestamps)
+        timestamps is not None
+        and 0 <= episode_index < len(timestamps)
+        and timestamps[episode_index] is not None
     )
     wall_clock_time = (
         float(timestamps[episode_index]) if has_valid_timestamp else None
