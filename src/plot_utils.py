@@ -31,6 +31,8 @@ def _plot_single_curve(
     returns: List[float],
     window_size: int,
     show_std: bool,
+    linewidth: float = 2.0,
+    alpha_std: float = 0.15,
 ) -> None:
     """Helper to compute smoothed statistics and plot a single curve on axes."""
     if not returns:
@@ -39,11 +41,11 @@ def _plot_single_curve(
     effective_window = max(1, min(int(window_size), len(arr)))
     smoothed = moving_average(arr, window_size=effective_window)
     x = np.arange(1, len(arr) + 1)
-    ax.plot(x, smoothed, label=label)
+    ax.plot(x, smoothed, label=label, linewidth=linewidth)
 
     if show_std and len(arr) >= effective_window:
         stds = moving_std(arr, window_size=effective_window)
-        ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=0.2)
+        ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=alpha_std)
 
 
 def _save_figure(fig: plt.Figure, save_path: str) -> None:
@@ -61,6 +63,8 @@ def plot_returns_dict(
     save_path: Optional[str] = None,
     show_std: bool = False,
     figsize: Tuple[int, int] = (10, 5),
+    linewidth: float = 2.0,
+    alpha_std: float = 0.15,
 ) -> plt.Figure:
     """
     Plot smoothed reward curves from a dictionary mapping algorithm names to return lists.
@@ -74,6 +78,8 @@ def plot_returns_dict(
         save_path (str, optional): If provided, saves figure to this path.
         show_std (bool): If True, plots rolling std ribbon around moving average.
         figsize (tuple): Figure dimensions (width, height) in inches.
+        linewidth (float): Width of line for plotted curves.
+        alpha_std (float): Opacity of standard deviation ribbon.
 
     Returns:
         plt.Figure: Matplotlib figure handle.
@@ -86,6 +92,8 @@ def plot_returns_dict(
             returns=returns,
             window_size=window_size,
             show_std=show_std,
+            linewidth=linewidth,
+            alpha_std=alpha_std,
         )
 
     ax.set_title(title)
@@ -110,6 +118,8 @@ def plot_reward_curves(
     save_path: Optional[str] = None,
     show_std: bool = False,
     figsize: Tuple[int, int] = (10, 5),
+    linewidth: float = 2.0,
+    alpha_std: float = 0.15,
 ) -> plt.Figure:
     """
     Load episode returns from logger directories and plot their learning curves.
@@ -121,6 +131,8 @@ def plot_reward_curves(
         save_path (str, optional): Path to save the output plot figure.
         show_std (bool): If True, shows rolling std ribbon.
         figsize (tuple): Figure dimensions (width, height) in inches.
+        linewidth (float): Width of line for plotted curves.
+        alpha_std (float): Opacity of standard deviation ribbon.
 
     Returns:
         plt.Figure: Matplotlib figure handle.
@@ -138,4 +150,6 @@ def plot_reward_curves(
         save_path=save_path,
         show_std=show_std,
         figsize=figsize,
+        linewidth=linewidth,
+        alpha_std=alpha_std,
     )
