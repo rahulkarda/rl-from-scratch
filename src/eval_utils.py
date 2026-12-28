@@ -25,6 +25,17 @@ def _calculate_speedup(
     return float(baseline_val / current_val)
 
 
+def _extract_wall_clock_time(
+    timestamps: Optional[List[float]],
+    episode_index: int,
+) -> Optional[float]:
+    """Helper to safely extract wall-clock timestamp at a given episode index."""
+    if timestamps is None or not (0 <= episode_index < len(timestamps)):
+        return None
+    ts = timestamps[episode_index]
+    return float(ts) if ts is not None else None
+
+
 def compute_time_to_threshold(
     returns: List[float],
     threshold: float,
@@ -84,20 +95,34 @@ def compute_efficiency_stats(
             "reached_threshold": False,
         }
 
-    has_valid_timestamp = (
-        timestamps is not None
-        and 0 <= episode_index < len(timestamps)
-        and timestamps[episode_index] is not None
-    )
-    wall_clock_time = (
-        float(timestamps[episode_index]) if has_valid_timestamp else None
-    )
+    wall_clock_time = _extract_wall_clock_time(timestamps, episode_index)
 
     return {
         "episodes_to_threshold": episode_index + 1,
         "wall_clock_to_threshold": wall_clock_time,
         "reached_threshold": True,
     }
+
+
+def _apply_baseline_speedups(
+    results: Dict[str, Dict[str, Any]],
+    baseline_name: str,
+) -> None:
+    """Helper to append relative speedups compared to a baseline algorithm."""
+    base_stats = results.get(baseline_name)
+    if not base_stats:
+        return
+
+    base_episodes = base_stats.get("episodes_to_threshold")
+    base_time = base_stats.get("wall_clock_to_threshold")
+
+    for stats in results.values():
+        stats["relative_sample_speedup"] = _calculate_speedup(
+            base_episodes, stats.get("episodes_to_threshold")
+        )
+        stats["relative_time_speedup"] = _calculate_speedup(
+            base_time, stats.get("wall_clock_to_threshold")
+        )
 
 
 def compare_efficiency(
@@ -127,17 +152,7 @@ def compare_efficiency(
             returns, timestamps=timestamps, threshold=threshold, window_size=window_size
         )
 
-    if baseline_name and baseline_name in results:
-        base_stats = results[baseline_name]
-        base_episodes = base_stats.get("episodes_to_threshold")
-        base_time = base_stats.get("wall_clock_to_threshold")
-
-        for stats in results.values():
-            stats["relative_sample_speedup"] = _calculate_speedup(
-                base_episodes, stats.get("episodes_to_threshold")
-            )
-            stats["relative_time_speedup"] = _calculate_speedup(
-                base_time, stats.get("wall_clock_to_threshold")
-            )
+    if baseline_name:
+        _apply_baseline_speedups(results, baseline_name)
 
     return results
