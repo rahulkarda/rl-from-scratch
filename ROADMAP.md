@@ -10,7 +10,7 @@
 - [x] DQN on CartPole
 - [x] Double DQN
 - [x] Dueling DQN
-- [x] Prioritized replay  [in progress]
+- [x] Prioritized replay
     - [x] Buffer skeleton with push, sample, save/load
     - [x] Priority update method (update_priorities)
     - [x] Integration in agent
@@ -33,4 +33,4 @@
 ## Phase 5: comparison
 - [x] Reward-curve plots across algorithms on the same env
 - [x] Wall-clock vs sample-efficiency comparison
-- [ ] Notebook write-up
+- [x] Notebook write-up
