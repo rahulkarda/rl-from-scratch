@@ -109,6 +109,15 @@ pip install -r requirements.txt
   print(f"Throughput: {tracker.fps:.1f} steps/s")
   ```
 
+- **General Utilities**:
+  ```python
+  from utils import moving_average, compute_gae_advantages, clip_array_values, log_mean_exp
+  smoothed = moving_average(returns, window_size=10)
+  advantages = compute_gae_advantages(rewards, values, next_values, dones, gamma=0.99, lam=0.95)
+  clipped = clip_array_values(arr, min_value=0.0, max_value=1.0)
+  lme = log_mean_exp([1.0, 2.0, 3.0])
+  ```
+
 - **Seeding**:
   ```python
   from utils import set_seed, seed_everything
