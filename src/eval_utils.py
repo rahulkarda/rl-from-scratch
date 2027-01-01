@@ -5,6 +5,22 @@ Overview:
 - compute_time_to_threshold: Find first episode index where smoothed return reaches a threshold.
 - compute_efficiency_stats: Compute sample count and wall-clock time required to reach a target return.
 - compare_efficiency: Compare efficiency metrics across multiple algorithms with optional baseline speedups.
+
+Usage:
+    from eval_utils import compute_time_to_threshold, compute_efficiency_stats, compare_efficiency
+
+    # Find episode index where moving average reaches threshold
+    ep_idx = compute_time_to_threshold(returns, threshold=195.0, window_size=10)
+
+    # Compute detailed efficiency stats for single run
+    stats = compute_efficiency_stats(returns, timestamps, threshold=195.0)
+
+    # Compare multiple algorithms against a baseline
+    comparison = compare_efficiency(
+        {"DQN": dqn_data, "PPO": ppo_data},
+        threshold=195.0,
+        baseline_name="DQN"
+    )
 """
 from typing import Any, Dict, List, Optional
 import numpy as np
@@ -19,7 +35,16 @@ def _calculate_speedup(
     baseline_val: Optional[float],
     current_val: Optional[float],
 ) -> Optional[float]:
-    """Helper to compute relative speedup ratio against a baseline value."""
+    """
+    Helper to compute relative speedup ratio against a baseline value.
+
+    Args:
+        baseline_val (float, optional): Baseline metric value (episodes or wall-clock time).
+        current_val (float, optional): Target metric value to compare against baseline.
+
+    Returns:
+        float or None: Speedup factor (baseline_val / current_val) if both values are valid, else None.
+    """
     if baseline_val is None or baseline_val <= 0 or current_val is None or current_val <= 0:
         return None
     return float(baseline_val / current_val)
@@ -29,7 +54,16 @@ def _extract_wall_clock_time(
     timestamps: Optional[List[float]],
     episode_index: int,
 ) -> Optional[float]:
-    """Helper to safely extract wall-clock timestamp at a given episode index."""
+    """
+    Helper to safely extract wall-clock timestamp at a given episode index.
+
+    Args:
+        timestamps (list of float, optional): Timestamp sequence recording elapsed time per episode.
+        episode_index (int): Index of episode reached.
+
+    Returns:
+        float or None: Wall-clock time in seconds if timestamp exists at index, else None.
+    """
     if timestamps is None or not (0 <= episode_index < len(timestamps)):
         return None
     ts = timestamps[episode_index]
@@ -108,7 +142,15 @@ def _apply_baseline_speedups(
     results: Dict[str, Dict[str, Any]],
     baseline_name: str,
 ) -> None:
-    """Helper to append relative speedups compared to a baseline algorithm."""
+    """
+    Helper to append relative speedups compared to a baseline algorithm.
+
+    Modifies results dict in-place by adding 'relative_sample_speedup' and 'relative_time_speedup'.
+
+    Args:
+        results (dict): Dictionary mapping algorithm names to efficiency stats dicts.
+        baseline_name (str): Name of baseline algorithm present in results.
+    """
     base_stats = results.get(baseline_name)
     if not base_stats:
         return
@@ -142,7 +184,7 @@ def compare_efficiency(
         baseline_name (str, optional): Name of baseline algorithm to compute relative speedups against.
 
     Returns:
-        dict: Mapping of algorithm name to efficiency stats, including relative speedup if baseline specified.
+        dict: Mapping of algorithm name to efficiency stats, including relative speedups if baseline specified.
     """
     results = {}
     for name, alg_data in data.items():
