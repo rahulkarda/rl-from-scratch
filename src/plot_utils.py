@@ -48,6 +48,17 @@ def _plot_single_curve(
         ax.fill_between(x, smoothed - stds, smoothed + stds, alpha=alpha_std)
 
 
+def _setup_axes(ax: plt.Axes, title: str, xlabel: str, ylabel: str) -> None:
+    """Helper to configure grid, labels, title, and legend for a plot axes."""
+    ax.set_title(title)
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+    ax.grid(True, linestyle="--", alpha=0.6)
+    handles, _ = ax.get_legend_handles_labels()
+    if handles:
+        ax.legend(loc="best")
+
+
 def _save_figure(fig: plt.Figure, save_path: str) -> None:
     """Helper to save figure to disk, ensuring directory exists."""
     os.makedirs(os.path.dirname(os.path.abspath(save_path)), exist_ok=True)
@@ -96,13 +107,7 @@ def plot_returns_dict(
             alpha_std=alpha_std,
         )
 
-    ax.set_title(title)
-    ax.set_xlabel(xlabel)
-    ax.set_ylabel(ylabel)
-    ax.grid(True, linestyle="--", alpha=0.6)
-    handles, labels = ax.get_legend_handles_labels()
-    if handles:
-        ax.legend(loc="best")
+    _setup_axes(ax, title, xlabel, ylabel)
     fig.tight_layout()
 
     if save_path:
